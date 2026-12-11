@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14101f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Волна">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Волна</title>
+<style>
+:root{color-scheme:dark;--bg:#14101f;--muted:#a9a3bd;--accent:#ff70c8;--accent2:#8e8cff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(ellipse at 20% -10%,#3a1f55 0,transparent 50%),radial-gradient(ellipse at 100% 100%,#17304a 0,transparent 45%),var(--bg);background-attachment:fixed;color:#fff7ff;font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:grid;place-items:center;min-height:100vh}
+.app{width:min(860px,100%);display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{background:rgba(32,22,52,.62);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border:1px solid rgba(255,255,255,.16);border-radius:24px;padding:20px;box-shadow:0 16px 48px rgba(0,0,0,.35)}
+.cover{aspect-ratio:1;width:100%;max-width:300px;border-radius:20px;background:linear-gradient(135deg,rgba(255,72,174,.42),rgba(27,29,68,.75) 55%,rgba(43,220,226,.32));border:1px solid rgba(255,255,255,.16);display:grid;place-items:center;margin:0 auto 18px;font-size:76px}
+h1{font-size:24px;margin:0 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.artist{color:var(--muted);margin-bottom:16px;min-height:1.3em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button{border:0;color:inherit;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.controls{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 0}
+.circle{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.12);font-size:18px}
+.play{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#171320;font-size:22px;font-weight:700;box-shadow:0 0 24px rgba(255,90,205,.35)}
+.heart{background:none;font-size:28px;color:var(--muted)}.heart.on{color:#ff6685}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.times{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin:2px 0 6px}
+.vol{display:flex;align-items:center;gap:10px;color:var(--muted)}.vol input{max-width:160px}
+.add{margin-top:16px;width:100%;padding:12px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14)}
+h2{font-size:18px;margin:0 0 12px}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+.tab{padding:8px 12px;border-radius:10px;background:none;color:var(--muted)}.tab.on{background:rgba(255,255,255,.16);color:#fff}
+#list{max-height:430px;overflow:auto}
+.track{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 12px;border-radius:14px;background:rgba(255,255,255,.08);margin:6px 0;border:1px solid transparent}
+.track.now{border-color:var(--accent)}
+.track .info{flex:1;min-width:0;text-align:left;background:none;padding:4px 0}
+.track strong,.track small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.track small{color:var(--muted)}
+.track .ic{background:none;color:var(--muted);font-size:18px;width:38px;height:38px}
+.empty,.note{color:var(--muted);font-size:13px;line-height:1.6}
+.note{margin-top:12px;font-size:12px}
+#fileInput,.hidden{display:none}
+details.diag{margin-top:14px;border-top:1px solid rgba(255,255,255,.14);padding-top:12px}
+details.diag summary{cursor:pointer;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.diag summary::-webkit-details-marker{display:none}
+#verdict{font-size:13px;color:var(--muted)}
+.row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px;line-height:1.4}
+.row b{flex:0 0 22px;text-align:center}.row .ok{color:#6ee7a8}.row .warn{color:#fbbf6a}.row .bad{color:#ff6685}
+.row span small{display:block;color:var(--muted)}
+@media(max-width:700px){.app{grid-template-columns:1fr}#list{max-height:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+<section class="panel">
+ <div class="cover" aria-hidden="true">♫</div>
+ <h1 id="title">Волна</h1><div class="artist" id="artist">Добавьте музыку справа</div>
+ <audio id="audio" preload="metadata"></audio>
+ <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка">
+ <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+ <div class="controls">
+  <button class="circle" id="prev" aria-label="Предыдущая">⏮</button>
+  <button class="play" id="play" aria-label="Играть">▶</button>
+  <button class="circle" id="next" aria-label="Следующая">⏭</button>
+  <button class="heart" id="like" aria-label="В понравившиеся">♡</button>
+ </div>
+ <div class="vol" id="vol"><span>🔈</span><input id="volume" type="range" min="0" max="1" step=".01" value=".8" aria-label="Громкость"><span>🔊</span></div>
+</section>
+<section class="panel">
+ <h2>Моя библиотека</h2>
+ <div class="tabs"><button class="tab on" data-tab="all">Все песни</button><button class="tab" data-tab="likes">♥ Понравившиеся</button></div>
+ <div id="list"></div>
+ <button class="add" id="addFiles">＋ Добавить музыку</button>
+ <input id="fileInput" type="file" accept="audio/*" multiple>
+ <div class="note" id="status">Файлы хранятся на этом устройстве и играют без интернета.</div>
+ <details class="diag" id="diag"><summary><span>Проверка работы</span><span id="verdict">нажмите, чтобы проверить</span></summary>
+ <div id="rows"></div><button class="add" id="recheck">Проверить снова</button></details>
+ <div class="note hidden" id="installHint"><button class="add" id="install">⇩ Установить приложение</button></div>
+ <div class="note hidden" id="iosHint">Чтобы установить на iPhone: нажмите «Поделиться» в Safari → «На экран Домой».</div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),audio=$('audio');
+let tracks=[],cur=-1,tab='all',objUrl=null;
+// ---------- IndexedDB ----------
+const dbp=new Promise((res,rej)=>{const r=indexedDB.open('volna',1);r.onupgradeneeded=()=>r.result.createObjectStore('tracks',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function tx(mode,fn){const db=await dbp;return new Promise((res,rej)=>{const t=db.transaction('tracks',mode),s=t.objectStore('tracks'),q=fn(s);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})}
+const dbAll=()=>tx('readonly',s=>s.getAll()),dbPut=t=>tx('readwrite',s=>s.put(t)),dbDel=id=>tx('readwrite',s=>s.delete(id));
+// ---------- helpers ----------
+const fmt=s=>Number.isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
+const say=m=>$('status').textContent=m;
+const T=()=>tracks[cur];
+function setLike(){const t=T();$('like').classList.toggle('on',!!(t&&t.liked));$('like').textContent=t&&t.liked?'♥':'♡'}
+// ---------- playback ----------
+function load(i,auto){
+ if(!tracks.length)return;cur=(i+tracks.length)%tracks.length;const t=T();
+ if(objUrl)URL.revokeObjectURL(objUrl);objUrl=URL.createObjectURL(t.blob);audio.src=objUrl;
+ $('title').textContent=t.title;$('artist').textContent=t.artist;setLike();render();
+ if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:'Волна',artwork:[{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]});
+ if(auto)audio.play().catch(()=>say('Нажмите ▶, чтобы начать.'));
+}
+function toggle(){audio.paused?audio.play().catch(()=>say('Не удалось воспроизвести этот файл.')):audio.pause()}
+$('play').onclick=()=>{if(cur<0&&tracks.length)load(0,true);else if(cur>=0)toggle();else $('fileInput').click()};
+$('prev').onclick=()=>{if(audio.currentTime>3)audio.currentTime=0;else load(cur-1,true)};
+$('next').onclick=()=>load(cur+1,true);
+audio.onended=()=>load(cur+1,true);
+audio.onplay=()=>{$('play').textContent='❚❚';$('play').setAttribute('aria-label','Пауза')};
+audio.onpause=()=>{$('play').textContent='▶';$('play').setAttribute('aria-label','Играть')};
+audio.onerror=()=>say('Не удалось открыть файл. Попробуйте другой формат (MP3, M4A, WAV).');
+audio.ontimeupdate=()=>{if(audio.duration){$('seek').value=audio.currentTime/audio.duration*1000;$('cur').textContent=fmt(audio.currentTime);$('dur').textContent=fmt(audio.duration);
+ if('mediaSession' in navigator&&navigator.mediaSession.setPositionState)try{navigator.mediaSession.setPositionState({duration:audio.duration,position:audio.currentTime,playbackRate:audio.playbackRate})}catch(e){}}};
+$('seek').oninput=()=>{if(audio.duration)audio.currentTime=$('seek').value/1000*audio.duration};
+$('volume').oninput=()=>audio.volume=+$('volume').value;audio.volume=.8;
+if(/iPad|iPhone|iPod/.test(navigator.userAgent))$('vol').classList.add('hidden');
+if('mediaSession' in navigator){const m=navigator.mediaSession;
+ m.setActionHandler('play',()=>audio.play());m.setActionHandler('pause',()=>audio.pause());
+ m.setActionHandler('previoustrack',()=>load(cur-1,true));m.setActionHandler('nexttrack',()=>load(cur+1,true));
+ try{m.setActionHandler('seekto',e=>{audio.currentTime=e.seekTime})}catch(e){}}
+// ---------- library ----------
+function render(){
+ const list=$('list');list.innerHTML='';
+ const shown=tracks.map((t,i)=>[t,i]).filter(([t])=>tab==='likes'?t.liked:true);
+ if(!shown.length){list.innerHTML='<div class="empty">'+(tab==='likes'?'Отметьте песню сердечком, и она появится здесь.':'Пока пусто. Нажмите «Добавить музыку» и выберите аудиофайлы.')+'</div>';return}
+ for(const [t,i] of shown){
+  const el=document.createElement('div');el.className='track'+(i===cur?' now':'');
+  const info=document.createElement('button');info.className='info';info.innerHTML='<strong></strong><small></small>';
+  info.firstChild.textContent=t.title;info.lastChild.textContent=t.artist;info.onclick=()=>load(i,true);
+  const lk=document.createElement('button');lk.className='ic';lk.textContent=t.liked?'♥':'♡';lk.style.color=t.liked?'#ff6685':'';lk.setAttribute('aria-label','Нравится');
+  lk.onclick=async()=>{t.liked=!t.liked;await dbPut(t);setLike();render()};
+  const del=document.createElement('button');del.className='ic';del.textContent='✕';del.setAttribute('aria-label','Удалить');
+  del.onclick=async()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Удалить?';del.style.fontSize='12px';del.style.width='auto';setTimeout(()=>render(),2500);return}
+   await dbDel(t.id);const playing=i===cur;tracks.splice(i,1);
+   if(playing){audio.pause();audio.removeAttribute('src');cur=-1;$('title').textContent='Волна';$('artist').textContent=tracks.length?'Выберите песню':'Добавьте музыку справа'}
+   else if(i<cur)cur--;render()};
+  el.append(info,lk,del);list.append(el)}
+}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));render()});
+$('like').onclick=async()=>{const t=T();if(!t)return;t.liked=!t.liked;await dbPut(t);setLike();render()};
+$('addFiles').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=async e=>{
+ let n=0;
+ for(const f of e.target.files){
+  if(!(f.type.startsWith('audio/')||/\.(mp3|m4a|aac|wav|ogg|flac|opus)$/i.test(f.name)))continue;
+  let base=f.name.replace(/\.[^.]+$/,''),artist='Неизвестный исполнитель',title=base,p=base.split(' - ');
+  if(p.length>1){artist=p.shift().trim();title=p.join(' - ').trim()}
+  const t={id:'t-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),title,artist,blob:f,liked:false};
+  await dbPut(t);tracks.push(t);n++}
+ e.target.value='';render();say(n?`Добавлено: ${n}. Файлы сохранены на устройстве.`:'Выберите аудиофайлы (MP3, M4A, WAV).');
+ if(n&&cur<0)load(0,false)};
+// ---------- install + service worker ----------
+let deferred;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installHint').classList.remove('hidden')});
+$('install').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('installHint').classList.add('hidden')};
+addEventListener('appinstalled',()=>$('installHint').classList.add('hidden'));
+if(/iPad|iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone)$('iosHint').classList.remove('hidden');
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+
+// ---------- diagnostics ----------
+async function diagnose(){
+ const R=[];const add=(lvl,name,detail)=>R.push({lvl,name,detail});
+ const mb=n=>(n/1048576).toFixed(n>1e8?0:1)+' МБ';
+ add(isSecureContext?'ok':'bad','Безопасное соединение (HTTPS)',isSecureContext?'Адрес защищён, установка возможна.':'Страница открыта не по HTTPS. Установка и офлайн-режим не заработают. Откройте ссылку https://…');
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ add(standalone?'ok':'warn','Установка',standalone?'Запущено как приложение.':'Открыто в браузере. Установите: Chrome и Edge — значок в адресной строке; Android — меню ⋮; iPhone — «Поделиться» → «На экран Домой».');
+ let sw='bad',swd='Service worker не поддерживается этим браузером.';
+ if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();
+  if(reg&&reg.active){sw=navigator.serviceWorker.controller?'ok':'warn';swd=sw==='ok'?'Активен и управляет страницей.':'Установлен, но страница ещё не под его контролем. Перезагрузите её один раз.'}
+  else{sw='warn';swd='Ещё не активен. Подождите несколько секунд и проверьте снова.'}}
+ add(sw,'Фоновый модуль (service worker)',swd);
+ let off='bad',offd='Кэш недоступен.';
+ try{const names=await caches.keys();const c=names.find(n=>n.startsWith('volna-'));
+  if(c){const ch=await caches.open(c);const hit=await ch.match('./index.html')||await ch.match('./');off=hit?'ok':'warn';offd=hit?'Плеер сохранён и откроется без интернета.':'Кэш создан, но главная страница в нём не найдена.'}
+  else{off='warn';offd='Кэш ещё не создан. Откройте плеер с интернетом и подождите.'}}catch(e){}
+ add(off,'Работа без интернета',offd);
+ let st='bad',std='IndexedDB недоступен. Возможно, включён приватный режим: музыка не сохранится.';
+ try{const db=await dbp;await dbPut({id:'__test',title:'',artist:'',blob:new Blob(['x']),liked:false});await dbDel('__test');st='ok';std='Запись и чтение работают.'}catch(e){}
+ add(st,'Хранилище треков',std);
+ if(navigator.storage&&navigator.storage.estimate){try{const e=await navigator.storage.estimate();const per=navigator.storage.persisted?await navigator.storage.persisted():null;
+  const free=e.quota-e.usage;
+  add(per===false?'warn':'ok','Место и защита от очистки',`Занято ${mb(e.usage)}, свободно примерно ${mb(free)}. `+(per?'Браузер не удалит музыку сам.':per===false?'Браузер может удалить данные при нехватке места. Установка приложения снижает этот риск.':''))}catch(e){}}
+ const size=tracks.reduce((a,t)=>a+(t.blob?t.blob.size:0),0);
+ add(tracks.length?'ok':'warn','Библиотека',tracks.length?`Треков: ${tracks.length}, ${mb(size)}.`:'Пока нет треков. Добавьте музыку.');
+ const fm=[['MP3','audio/mpeg'],['M4A/AAC','audio/mp4'],['WAV','audio/wav'],['OGG','audio/ogg'],['FLAC','audio/flac']];
+ const ok=fm.filter(([,t])=>audio.canPlayType(t)).map(f=>f[0]);
+ add(ok.includes('MP3')?'ok':'warn','Форматы звука',ok.length?'Поддерживаются: '+ok.join(', ')+'.':'Не удалось определить.');
+ add('mediaSession' in navigator?'ok':'warn','Управление с экрана блокировки','mediaSession' in navigator?'Поддерживается.':'Браузер не поддерживает кнопки на экране блокировки.');
+ add(navigator.onLine?'ok':'warn','Сеть',navigator.onLine?'Есть подключение. Для воспроизведения своих файлов оно не нужно.':'Нет подключения, плеер работает офлайн.');
+if(window.volnaDesktop){for(let i=R.length-1;i>=0;i--)if(/Установка|service worker|без интернета|HTTPS/.test(R[i].name))R.splice(i,1);R.unshift({lvl:'ok',name:'Приложение для компьютера',detail:'Файлы лежат на компьютере, интернет для запуска не нужен.'})}
+ const bad=R.filter(r=>r.lvl==='bad').length,warn=R.filter(r=>r.lvl==='warn').length;
+ $('verdict').textContent=bad?`проблем: ${bad}`:warn?`есть замечания: ${warn}`:'всё в порядке';
+ $('verdict').style.color=bad?'#ff6685':warn?'#fbbf6a':'#6ee7a8';
+ $('rows').innerHTML='';
+ for(const r of R){const d=document.createElement('div');d.className='row';
+  d.innerHTML='<b class="'+r.lvl+'"></b><span><strong></strong><small></small></span>';
+  d.querySelector('b').textContent=r.lvl==='ok'?'✓':r.lvl==='warn'?'!':'✕';
+  d.querySelector('strong').textContent=r.name;d.querySelector('small').textContent=r.detail;$('rows').append(d)}
+}
+$('diag').addEventListener('toggle',()=>{if($('diag').open)diagnose()});
+$('recheck').onclick=diagnose;
+addEventListener('online',()=>$('diag').open&&diagnose());addEventListener('offline',()=>$('diag').open&&diagnose());
+setTimeout(()=>diagnose().catch(()=>{}),3000);
+(async()=>{try{tracks=(await dbAll()).sort((a,b)=>a.id.localeCompare(b.id));}catch(e){say('Хранилище браузера недоступно (приватный режим?). Музыка не сохранится.')}
+ render();if(tracks.length){const t=tracks[0];$('artist').textContent='Выберите песню'}})();
+</script>
+</body>
+</html>

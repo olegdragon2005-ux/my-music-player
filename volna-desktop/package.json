@@ -1,0 +1,24 @@
+{
+  "name": "volna",
+  "productName": "Волна",
+  "version": "1.0.0",
+  "description": "Музыкальный виджет-плеер",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "app.volna.player",
+    "productName": "Волна",
+    "files": ["main.js", "preload.js", "app/**/*"],
+    "directories": { "buildResources": "build" },
+    "win": { "target": "nsis" },
+    "mac": { "target": "dmg", "category": "public.app-category.music" },
+    "linux": { "target": "AppImage", "category": "Audio" }
+  }
+}
